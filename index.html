@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Widget de Controle — Spotify, Relógio e Lembretes</title>
+  <title>Widget de Controle — Spotify, Relógio e Tarefas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -16,7 +16,7 @@
         O armazenamento local está bloqueado neste ambiente incorporado. Suas alterações funcionam nesta sessão, mas não serão salvas ao recarregar.
       </div>
 
-      <!-- Cabeçalho: Hora, Data, Globo (Configurações) e Bateria decorativa -->
+      <!-- Cabeçalho: Hora, Data, Globo (Configurações) e Bateria discreta -->
       <header class="widget-header">
         <div class="header-top-row">
           <time id="clock-time" class="clock-time" datetime="">--:--</time>
@@ -27,7 +27,7 @@
             aria-expanded="false"
             aria-controls="settings-drawer"
             aria-label="Abrir configurações do widget"
-            title="Configurações (fuso horário e cores)"
+            title="Configurações (tamanho, fuso horário e cores)"
           >
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9.5"></circle>
@@ -62,6 +62,23 @@
             <button class="size-option-btn" type="button" role="radio" aria-checked="false" data-size="small">Pequeno</button>
             <button class="size-option-btn active" type="button" role="radio" aria-checked="true" data-size="medium">Médio</button>
             <button class="size-option-btn" type="button" role="radio" aria-checked="false" data-size="large">Grande</button>
+            <button class="size-option-btn" type="button" role="radio" aria-checked="false" data-size="custom">Personalizado</button>
+          </div>
+
+          <div id="custom-size-fields" class="custom-size-fields" hidden>
+            <div class="form-row-2">
+              <div class="form-field">
+                <label class="field-label" for="custom-width-input">Largura (px)</label>
+                <input id="custom-width-input" class="field-input" type="number" min="240" max="900" step="10" value="400">
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="custom-height-input">Altura (px)</label>
+                <input id="custom-height-input" class="field-input" type="number" min="320" max="1200" step="10" value="540">
+              </div>
+            </div>
+            <p id="custom-size-feedback" class="field-hint">
+              Ajuste entre 240–900 px de largura e 320–1200 px de altura. O layout se adapta ao espaço.
+            </p>
           </div>
         </div>
 
@@ -84,7 +101,7 @@
             <option value="Australia/Sydney">Sydney (Australia/Sydney)</option>
             <option value="UTC">UTC (Tempo Universal Coordenado)</option>
           </select>
-          <p id="timezone-feedback" class="field-hint">Fuso atual aplicado ao relógio e aos novos lembretes.</p>
+          <p id="timezone-feedback" class="field-hint">Fuso atual aplicado ao relógio e às novas tarefas.</p>
         </div>
 
         <div class="settings-group">
@@ -123,258 +140,231 @@
         </div>
       </section>
 
-      <!-- Fileira decorativa de 5 ícones circulares + barra horizontal -->
-      <div class="decorative-strip" aria-hidden="true">
-        <div class="icon-tray">
-          <span class="tray-circle">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
-              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
-              <circle cx="12" cy="19.5" r="1" fill="currentColor" stroke="none"></circle>
-            </svg>
-          </span>
-          <span class="tray-circle">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-              <path d="M12 2.5a6.8 6.8 0 0 0-6.8 6.8c0 4.85 6.8 12.2 6.8 12.2s6.8-7.35 6.8-12.2A6.8 6.8 0 0 0 12 2.5zm0 9.3a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"></path>
-            </svg>
-          </span>
-          <span class="tray-circle">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-              <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"></path>
-            </svg>
-          </span>
-          <span class="tray-circle">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-              <path d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zm-7-3a2 2 0 1 1 4 0v3h-4V7z"></path>
-            </svg>
-          </span>
-          <span class="tray-circle">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="8.5"></circle>
-              <ellipse cx="12" cy="12" rx="3.8" ry="8.5"></ellipse>
-              <line x1="3.8" y1="9.2" x2="20.2" y2="9.2"></line>
-              <line x1="3.8" y1="14.8" x2="20.2" y2="14.8"></line>
-            </svg>
-          </span>
-        </div>
-
-        <div class="brightness-bar">
-          <div class="brightness-fill">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"></circle>
-              <line x1="12" y1="3" x2="12" y2="5.2"></line>
-              <line x1="12" y1="18.8" x2="12" y2="21"></line>
-              <line x1="3" y1="12" x2="5.2" y2="12"></line>
-              <line x1="18.8" y1="12" x2="21" y2="12"></line>
-              <line x1="5.6" y1="5.6" x2="7.2" y2="7.2"></line>
-              <line x1="16.8" y1="16.8" x2="18.4" y2="18.4"></line>
-              <line x1="18.4" y1="5.6" x2="16.8" y2="7.2"></line>
-              <line x1="7.2" y1="16.8" x2="5.6" y2="18.4"></line>
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      <!-- Cartão do Spotify -->
-      <article id="spotify-card" class="spotify-card" aria-label="Player do Spotify">
-        <div class="spotify-card-top">
-          <div class="spotify-brand">
-            <svg class="spotify-logo" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-              <path d="M12 1.5A10.5 10.5 0 1 0 22.5 12 10.51 10.51 0 0 0 12 1.5zm4.82 15.14a.66.66 0 0 1-.91.22c-2.49-1.52-5.63-1.87-9.33-1.02a.66.66 0 0 1-.29-1.29c4.05-.92 7.52-.52 10.31 1.18a.66.66 0 0 1 .22.91zm1.29-2.87a.82.82 0 0 1-1.13.27c-2.85-1.75-7.2-2.26-10.57-1.24a.82.82 0 1 1-.48-1.58c3.85-1.17 8.64-.6 11.91 1.42a.82.82 0 0 1 .27 1.13zm.11-2.99c-3.42-2.03-9.06-2.22-12.33-1.23a.99.99 0 1 1-.57-1.89c3.75-1.14 9.98-.92 13.92 1.42a.99.99 0 0 1-1.02 1.7z"></path>
-            </svg>
-            <span class="spotify-brand-name">Spotify</span>
-          </div>
-
-          <div class="spotify-top-actions">
-            <button
-              id="spotify-link-toggle"
-              class="subtle-icon-btn"
-              type="button"
-              aria-expanded="false"
-              aria-controls="spotify-link-form"
-              aria-label="Adicionar ou trocar link do Spotify"
-              title="Colar ou trocar link"
-            >
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-              </svg>
-            </button>
-            <button
-              id="spotify-expand-toggle"
-              class="subtle-icon-btn"
-              type="button"
-              aria-expanded="false"
-              aria-controls="spotify-expanded-area"
-              aria-label="Expandir player oficial do Spotify"
-              title="Expandir player"
-            >
-              <svg class="chevron-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9"></polyline>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- Visualização recolhida do cartão do Spotify -->
-        <div class="spotify-summary">
-          <div class="spotify-cover-wrap">
-            <img id="spotify-cover-img" class="spotify-cover-img" src="" alt="" hidden>
-            <div id="spotify-cover-placeholder" class="spotify-cover-placeholder" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 18V5l12-2v13"></path>
-                <circle cx="6" cy="18" r="3"></circle>
-                <circle cx="18" cy="16" r="3"></circle>
-              </svg>
-            </div>
-          </div>
-
-          <div class="spotify-meta">
-            <p id="spotify-title" class="spotify-title">Nenhum link salvo</p>
-            <p id="spotify-subtitle" class="spotify-subtitle">Adicione uma faixa, álbum ou playlist</p>
-          </div>
-
-          <div class="spotify-collapsed-controls">
-            <button id="spotify-empty-cta" class="discrete-pill-btn" type="button">Adicionar link</button>
-            <button
-              id="spotify-play-toggle"
-              class="spotify-play-btn"
-              type="button"
-              aria-label="Reproduzir no Spotify"
-              title="Reproduzir"
-              hidden
-            >
-              <svg id="spotify-icon-play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-                <polygon points="7,5 19,12 7,19"></polygon>
-              </svg>
-              <svg id="spotify-icon-pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" hidden>
-                <rect x="6" y="5" width="4" height="14" rx="1"></rect>
-                <rect x="14" y="5" width="4" height="14" rx="1"></rect>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- Formulário de link do Spotify (recolhido inicialmente) -->
-        <form id="spotify-link-form" class="spotify-link-form" novalidate hidden>
-          <label class="sr-only" for="spotify-url-input">Link compartilhável do Spotify</label>
-          <div class="spotify-input-row">
-            <input
-              id="spotify-url-input"
-              class="field-input"
-              type="url"
-              inputmode="url"
-              placeholder="https://open.spotify.com/..."
-              autocomplete="off"
-            >
-            <button id="spotify-save-btn" class="primary-btn" type="submit">Salvar</button>
-            <button id="spotify-cancel-link-btn" class="secondary-btn" type="button">Cancelar</button>
-          </div>
-          <p id="spotify-link-feedback" class="field-hint" role="status"></p>
-        </form>
-
-        <!-- Área expandida do Spotify (Player oficial + ações) -->
-        <div id="spotify-expanded-area" class="spotify-expanded-area" aria-hidden="true">
-          <div id="spotify-embed-status" class="spotify-embed-status" role="status" hidden></div>
-          <div id="spotify-embed-slot" class="spotify-embed-slot"></div>
-          <div id="spotify-expanded-actions" class="spotify-expanded-actions" hidden>
-            <a
-              id="spotify-open-external"
-              class="secondary-btn external-link-btn"
-              href="https://open.spotify.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Abrir no Spotify
-            </a>
-            <button id="spotify-change-link-btn" class="ghost-btn" type="button">Trocar link</button>
-            <button id="spotify-remove-link-btn" class="ghost-btn danger-text" type="button">Remover</button>
-          </div>
-        </div>
-      </article>
-
-      <!-- Cartão da Central de Lembretes -->
-      <article id="reminders-card" class="reminders-card" aria-label="Central de lembretes">
-        <button
-          id="reminders-toggle-btn"
-          class="reminders-summary"
-          type="button"
-          aria-expanded="false"
-          aria-controls="reminders-expanded-area"
+      <!-- Barra de progresso das tarefas principais do dia -->
+      <section class="task-progress-section" aria-label="Progresso das tarefas do dia">
+        <div
+          id="progress-bar-track"
+          class="progress-bar-track"
+          role="progressbar"
+          aria-label="Progresso das tarefas principais concluídas hoje"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
         >
-          <span class="reminder-avatar" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-          </span>
+          <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%;"></div>
+        </div>
+        <span id="progress-count-text" class="progress-count-text">0 de 0 tarefas concluídas</span>
+      </section>
 
-          <span class="reminder-summary-text">
-            <span id="reminders-summary-title" class="reminder-summary-title">Nenhum lembrete pendente hoje</span>
-            <span id="reminders-summary-subtitle" class="reminder-summary-subtitle">Toque para abrir seus lembretes</span>
-          </span>
+      <!-- Área principal de cartões (adapta para 2 colunas quando o widget estiver largo) -->
+      <div class="widget-cards-grid">
+        <!-- Cartão do Spotify -->
+        <article id="spotify-card" class="spotify-card" aria-label="Player do Spotify">
+          <div class="spotify-card-top">
+            <div class="spotify-brand">
+              <svg class="spotify-logo" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M12 1.5A10.5 10.5 0 1 0 22.5 12 10.51 10.51 0 0 0 12 1.5zm4.82 15.14a.66.66 0 0 1-.91.22c-2.49-1.52-5.63-1.87-9.33-1.02a.66.66 0 0 1-.29-1.29c4.05-.92 7.52-.52 10.31 1.18a.66.66 0 0 1 .22.91zm1.29-2.87a.82.82 0 0 1-1.13.27c-2.85-1.75-7.2-2.26-10.57-1.24a.82.82 0 1 1-.48-1.58c3.85-1.17 8.64-.6 11.91 1.42a.82.82 0 0 1 .27 1.13zm.11-2.99c-3.42-2.03-9.06-2.22-12.33-1.23a.99.99 0 1 1-.57-1.89c3.75-1.14 9.98-.92 13.92 1.42a.99.99 0 0 1-1.02 1.7z"></path>
+              </svg>
+              <span class="spotify-brand-name">Spotify</span>
+            </div>
 
-          <span class="reminder-summary-right">
-            <span id="reminders-summary-badge" class="overdue-pill" hidden>Atrasado</span>
-            <span id="reminders-summary-time" class="reminder-summary-time"></span>
-          </span>
-        </button>
-
-        <!-- Lista expandida e ações de lembretes (recolhida inicialmente) -->
-        <div id="reminders-expanded-area" class="reminders-expanded-area" hidden>
-          <div class="reminders-toolbar">
-            <button id="reminder-new-btn" class="primary-btn" type="button">Novo lembrete</button>
-            <button id="reminders-collapse-btn" class="text-btn" type="button">Recolher</button>
+            <div class="spotify-top-actions">
+              <button
+                id="spotify-link-toggle"
+                class="subtle-icon-btn"
+                type="button"
+                aria-expanded="false"
+                aria-controls="spotify-link-form"
+                aria-label="Adicionar ou trocar link do Spotify"
+                title="Colar ou trocar link"
+              >
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                </svg>
+              </button>
+              <button
+                id="spotify-expand-toggle"
+                class="subtle-icon-btn"
+                type="button"
+                aria-expanded="false"
+                aria-controls="spotify-expanded-area"
+                aria-label="Expandir player oficial do Spotify"
+                title="Expandir player"
+              >
+                <svg class="chevron-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+            </div>
           </div>
 
-          <!-- Formulário de criação / edição (recolhido inicialmente) -->
-          <form id="reminder-form" class="reminder-form" novalidate hidden>
-            <h3 id="reminder-form-heading" class="form-heading">Novo lembrete</h3>
-            <div class="form-field">
-              <label class="field-label" for="reminder-title-input">Título</label>
-              <input id="reminder-title-input" class="field-input" type="text" maxlength="100" placeholder="Ex.: Revisar apresentação" required>
-            </div>
-            <div class="form-field">
-              <label class="field-label" for="reminder-desc-input">Descrição (opcional)</label>
-              <input id="reminder-desc-input" class="field-input" type="text" maxlength="180" placeholder="Detalhes rápidos">
-            </div>
-            <div class="form-row-2">
-              <div class="form-field">
-                <label class="field-label" for="reminder-date-input">Data</label>
-                <input id="reminder-date-input" class="field-input" type="date" required>
-              </div>
-              <div class="form-field">
-                <label class="field-label" for="reminder-time-input">Horário</label>
-                <input id="reminder-time-input" class="field-input" type="time" required>
+          <!-- Visualização recolhida do cartão do Spotify -->
+          <div class="spotify-summary">
+            <div class="spotify-cover-wrap">
+              <img id="spotify-cover-img" class="spotify-cover-img" src="" alt="" hidden>
+              <div id="spotify-cover-placeholder" class="spotify-cover-placeholder" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13"></path>
+                  <circle cx="6" cy="18" r="3"></circle>
+                  <circle cx="18" cy="16" r="3"></circle>
+                </svg>
               </div>
             </div>
-            <p id="reminder-form-error" class="field-error" role="alert" hidden></p>
-            <div class="form-actions">
-              <button id="reminder-submit-btn" class="primary-btn" type="submit">Salvar lembrete</button>
-              <button id="reminder-cancel-btn" class="secondary-btn" type="button">Cancelar</button>
+
+            <div class="spotify-meta">
+              <p id="spotify-title" class="spotify-title">Nenhum link salvo</p>
+              <p id="spotify-subtitle" class="spotify-subtitle">Adicione uma faixa, álbum ou playlist</p>
             </div>
+
+            <div class="spotify-collapsed-controls">
+              <button id="spotify-empty-cta" class="discrete-pill-btn" type="button">Adicionar link</button>
+              <button
+                id="spotify-play-toggle"
+                class="spotify-play-btn"
+                type="button"
+                aria-label="Reproduzir no Spotify"
+                title="Reproduzir"
+                hidden
+              >
+                <svg id="spotify-icon-play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                  <polygon points="7,5 19,12 7,19"></polygon>
+                </svg>
+                <svg id="spotify-icon-pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" hidden>
+                  <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+                  <rect x="14" y="5" width="4" height="14" rx="1"></rect>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Formulário de link do Spotify (recolhido inicialmente) -->
+          <form id="spotify-link-form" class="spotify-link-form" novalidate hidden>
+            <label class="sr-only" for="spotify-url-input">Link compartilhável do Spotify</label>
+            <div class="spotify-input-row">
+              <input
+                id="spotify-url-input"
+                class="field-input"
+                type="url"
+                inputmode="url"
+                placeholder="https://open.spotify.com/..."
+                autocomplete="off"
+              >
+              <button id="spotify-save-btn" class="primary-btn" type="submit">Salvar</button>
+              <button id="spotify-cancel-link-btn" class="secondary-btn" type="button">Cancelar</button>
+            </div>
+            <p id="spotify-link-feedback" class="field-hint" role="status"></p>
           </form>
 
-          <!-- Abas: Hoje, Próximos, Arquivados -->
-          <div class="reminders-tabs" role="tablist" aria-label="Filtrar lembretes">
-            <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="today">
-              Hoje <span id="tab-count-today" class="tab-count">0</span>
-            </button>
-            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="upcoming">
-              Próximos <span id="tab-count-upcoming" class="tab-count">0</span>
-            </button>
-            <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="archived">
-              Arquivados <span id="tab-count-archived" class="tab-count">0</span>
-            </button>
+          <!-- Área expandida do Spotify (Player oficial + ações) -->
+          <div id="spotify-expanded-area" class="spotify-expanded-area" aria-hidden="true">
+            <div id="spotify-embed-status" class="spotify-embed-status" role="status" hidden></div>
+            <div id="spotify-embed-slot" class="spotify-embed-slot"></div>
+            <div id="spotify-expanded-actions" class="spotify-expanded-actions" hidden>
+              <a
+                id="spotify-open-external"
+                class="secondary-btn external-link-btn"
+                href="https://open.spotify.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Abrir no Spotify
+              </a>
+              <button id="spotify-change-link-btn" class="ghost-btn" type="button">Trocar link</button>
+              <button id="spotify-remove-link-btn" class="ghost-btn danger-text" type="button">Remover</button>
+            </div>
           </div>
+        </article>
 
-          <ul id="reminders-list" class="reminders-list" aria-live="polite"></ul>
+        <!-- Cartão da Central de Tarefas e Lembretes (Bullet Journal) -->
+        <article id="reminders-card" class="reminders-card" aria-label="Central de tarefas e lembretes">
+          <button
+            id="reminders-toggle-btn"
+            class="reminders-summary"
+            type="button"
+            aria-expanded="false"
+            aria-controls="reminders-expanded-area"
+          >
+            <span class="reminder-avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20.5s-7-4.55-7-9.8A4.2 4.2 0 0 1 12 7.5a4.2 4.2 0 0 1 7 3.2c0 5.25-7 9.8-7 9.8z"></path>
+              </svg>
+            </span>
 
-          <p class="reminders-persistence-note">
-            Os alertas aparecem neste cartão enquanto o widget estiver aberto. Os lembretes ficam salvos localmente neste navegador ou aplicativo, sem sincronização entre dispositivos.
-          </p>
-        </div>
-      </article>
+            <span class="reminder-summary-text">
+              <span id="reminders-summary-title" class="reminder-summary-title">Nenhuma tarefa pendente hoje</span>
+              <span id="reminders-summary-subtitle" class="reminder-summary-subtitle">Toque para abrir suas tarefas</span>
+            </span>
+
+            <span class="reminder-summary-right">
+              <span id="reminders-summary-badge" class="overdue-pill" hidden>
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                Atrasada
+              </span>
+              <span id="reminders-summary-time" class="reminder-summary-time"></span>
+            </span>
+          </button>
+
+          <!-- Lista expandida e ações de tarefas (recolhida inicialmente) -->
+          <div id="reminders-expanded-area" class="reminders-expanded-area" hidden>
+            <div class="reminders-toolbar">
+              <button id="reminder-new-btn" class="primary-btn" type="button">Nova tarefa</button>
+              <button id="reminders-collapse-btn" class="text-btn" type="button">Recolher</button>
+            </div>
+
+            <!-- Formulário de criação / edição (recolhido inicialmente) -->
+            <form id="reminder-form" class="reminder-form" novalidate hidden>
+              <h3 id="reminder-form-heading" class="form-heading">Nova tarefa</h3>
+              <div class="form-field">
+                <label class="field-label" for="reminder-title-input">Título</label>
+                <input id="reminder-title-input" class="field-input" type="text" maxlength="100" placeholder="Ex.: Revisar apresentação" required>
+              </div>
+              <div class="form-field">
+                <label class="field-label" for="reminder-desc-input">Descrição (opcional)</label>
+                <input id="reminder-desc-input" class="field-input" type="text" maxlength="180" placeholder="Detalhes rápidos">
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label class="field-label" for="reminder-date-input">Data</label>
+                  <input id="reminder-date-input" class="field-input" type="date" required>
+                </div>
+                <div class="form-field">
+                  <label class="field-label" for="reminder-time-input">Horário</label>
+                  <input id="reminder-time-input" class="field-input" type="time" required>
+                </div>
+              </div>
+              <p id="reminder-form-error" class="field-error" role="alert" hidden></p>
+              <div class="form-actions">
+                <button id="reminder-submit-btn" class="primary-btn" type="submit">Salvar tarefa</button>
+                <button id="reminder-cancel-btn" class="secondary-btn" type="button">Cancelar</button>
+              </div>
+            </form>
+
+            <!-- Abas: Hoje, Próximos, Arquivados -->
+            <div class="reminders-tabs" role="tablist" aria-label="Filtrar tarefas">
+              <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="today">
+                Hoje <span id="tab-count-today" class="tab-count">0</span>
+              </button>
+              <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="upcoming">
+                Próximas <span id="tab-count-upcoming" class="tab-count">0</span>
+              </button>
+              <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="archived">
+                Arquivadas <span id="tab-count-archived" class="tab-count">0</span>
+              </button>
+            </div>
+
+            <ul id="reminders-list" class="reminders-list" aria-live="polite"></ul>
+
+            <p class="reminders-persistence-note">
+              Os alertas aparecem neste cartão enquanto o widget estiver aberto. As tarefas ficam salvas localmente neste navegador ou aplicativo, sem sincronização entre dispositivos.
+            </p>
+          </div>
+        </article>
+      </div>
 
       <!-- Barra inferior decorativa -->
       <div class="home-indicator" aria-hidden="true"></div>

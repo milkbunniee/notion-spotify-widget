@@ -9,8 +9,10 @@
     reminders: "vivi_widget_reminders_v1"
   };
 
-  const VALID_SIZES = ["small", "medium", "large"];
+  const VALID_SIZES = ["small", "medium", "large", "custom"];
   const DEFAULT_SIZE = "medium";
+  const DEFAULT_CUSTOM_WIDTH = 400;
+  const DEFAULT_CUSTOM_HEIGHT = 540;
   const DEFAULT_TIMEZONE = "America/Sao_Paulo";
 
   const DEFAULT_PALETTE = {
@@ -95,6 +97,8 @@
   const state = {
     storageBlocked: false,
     size: DEFAULT_SIZE,
+    customWidth: DEFAULT_CUSTOM_WIDTH,
+    customHeight: DEFAULT_CUSTOM_HEIGHT,
     timezone: DEFAULT_TIMEZONE,
     savedPalette: { ...DEFAULT_PALETTE },
     draftPalette: { ...DEFAULT_PALETTE },
@@ -110,6 +114,7 @@
     remindersExpanded: false,
     activeReminderTab: "today",
     editingReminderId: null,
+    addingSubtaskForId: null,
     confirmDeleteId: null,
     knownOverdueIds: new Set()
   };
@@ -124,6 +129,10 @@
     settingsDrawer: document.getElementById("settings-drawer"),
     settingsCloseBtn: document.getElementById("settings-close-btn"),
     sizeButtons: Array.from(document.querySelectorAll(".size-option-btn")),
+    customSizeFields: document.getElementById("custom-size-fields"),
+    customWidthInput: document.getElementById("custom-width-input"),
+    customHeightInput: document.getElementById("custom-height-input"),
+    customSizeFeedback: document.getElementById("custom-size-feedback"),
     timezoneSelect: document.getElementById("timezone-select"),
     timezoneFeedback: document.getElementById("timezone-feedback"),
     colorsToggleBtn: document.getElementById("colors-toggle-btn"),
@@ -135,6 +144,9 @@
     paletteCancelBtn: document.getElementById("palette-cancel-btn"),
     paletteResetBtn: document.getElementById("palette-reset-btn"),
     paletteFeedback: document.getElementById("palette-feedback"),
+    progressBarTrack: document.getElementById("progress-bar-track"),
+    progressBarFill: document.getElementById("progress-bar-fill"),
+    progressCountText: document.getElementById("progress-count-text"),
 
     spotifyCard: document.getElementById("spotify-card"),
     spotifyLinkToggle: document.getElementById("spotify-link-toggle"),
@@ -300,18 +312,22 @@
     const controlsHex = normalizeHex(palette.controls) || DEFAULT_PALETTE.controls;
     const panelHex = normalizeHex(palette.panelBg) || DEFAULT_PALETTE.panelBg;
     const remindersHex = normalizeHex(palette.remindersBg) || DEFAULT_PALETTE.remindersBg;
+    const accentHex = normalizeHex(palette.accent) || DEFAULT_PALETTE.accent;
 
     const controlsInk = relativeLuminance(controlsHex) > 0.36 ? "#1D1B20" : "#FFFFFF";
     const trayBg = mixHex(panelHex, controlsHex, 0.16);
     const surfaceSoft = mixHex(panelHex, remindersHex, 0.45);
-    const brightnessFill = mixHex(panelHex, remindersHex, 0.85);
-    const brightnessTrack = mixHex(panelHex, remindersHex, 0.38);
+    const progressFill = mixHex(panelHex, accentHex, 0.88);
+    const progressTrack = mixHex(panelHex, remindersHex, 0.52);
+    const heartColor =
+      relativeLuminance(accentHex) > 0.72 ? mixHex(accentHex, "#C93B66", 0.35) : accentHex;
 
     rootStyle.setProperty("--color-controls-ink", controlsInk);
     rootStyle.setProperty("--color-tray-bg", trayBg);
     rootStyle.setProperty("--color-surface-soft", surfaceSoft);
-    rootStyle.setProperty("--color-brightness-fill", brightnessFill);
-    rootStyle.setProperty("--color-brightness-track", brightnessTrack);
+    rootStyle.setProperty("--color-progress-fill", progressFill);
+    rootStyle.setProperty("--color-progress-track", progressTrack);
+    rootStyle.setProperty("--color-heart", heartColor);
   }
 
   function evaluateContrastWarnings(palette) {
@@ -594,18 +610,44 @@
     refreshReminderDueStates(nowMs);
   }
 
-  // --- Central de Lembretes ---
+  // --- Central de Tarefas e Lembretes (Bullet Journal) ---
+  function generateId(prefix) {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function getNextCalendarDateKey(dateKey) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+    if (!match) return dateKey;
+    const dt = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + 1));
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
+  }
+
   function loadReminders() {
     const raw = storageGet(STORAGE_KEYS.reminders, []);
     if (!Array.isArray(raw)) return [];
-    return raw.filter(
-      (item) =>
-        item &&
-        typeof item.id === "string" &&
-        typeof item.title === "string" &&
-        typeof item.dueAtMs === "number" &&
-        Number.isFinite(item.dueAtMs)
-    );
+    return raw
+      .filter(
+        (item) =>
+          item &&
+          typeof item.id === "string" &&
+          typeof item.title === "string" &&
+          typeof item.dueAtMs === "number" &&
+          Number.isFinite(item.dueAtMs)
+      )
+      .map((item) => ({
+        ...item,
+        completed: Boolean(item.completed),
+        archived: Boolean(item.archived),
+        postponed: Boolean(item.postponed),
+        completedAtMs: typeof item.completedAtMs === "number" ? item.completedAtMs : null,
+        subtasks: Array.isArray(item.subtasks)
+          ? item.subtasks.filter((sub) => sub && typeof sub.id === "string" && typeof sub.title === "string")
+          : []
+      }));
   }
 
   function saveReminders() {
@@ -628,13 +670,15 @@
         continue;
       }
       const itemDateKey = getZonedParts(item.dueAtMs, state.timezone).dateKey;
-      if (itemDateKey === todayKey || (!item.completed && item.dueAtMs <= nowMs)) {
+      const completedToday =
+        item.completed &&
+        item.completedAtMs &&
+        getZonedParts(item.completedAtMs, state.timezone).dateKey === todayKey;
+
+      if (itemDateKey === todayKey || (!item.completed && item.dueAtMs <= nowMs) || completedToday) {
         todayItems.push(item);
       } else if (itemDateKey > todayKey) {
         upcomingItems.push(item);
-      } else {
-        // Lembrete concluído de dia anterior que não foi arquivado
-        todayItems.push(item);
       }
     }
 
@@ -646,6 +690,68 @@
     archivedItems.sort((a, b) => (b.updatedAtMs || b.dueAtMs) - (a.updatedAtMs || a.dueAtMs));
 
     return { todayItems, upcomingItems, archivedItems, todayKey };
+  }
+
+  function renderTaskProgress(nowMs) {
+    const { todayItems } = getReminderBuckets(nowMs);
+    const total = todayItems.length;
+    const completed = todayItems.filter((item) => item.completed).length;
+    const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+    el.progressBarFill.style.width = `${percent}%`;
+    el.progressBarTrack.setAttribute("aria-valuenow", String(percent));
+    const noun = total === 1 ? "tarefa concluída" : "tarefas concluídas";
+    el.progressCountText.textContent = `${completed} de ${total} ${noun}`;
+  }
+
+  function createHeartButton(isCompleted, ariaLabel, onClick) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "heart-btn";
+    if (isCompleted) btn.classList.add("is-completed");
+    btn.setAttribute("aria-pressed", String(isCompleted));
+    btn.setAttribute("aria-label", ariaLabel);
+    btn.title = isCompleted ? "Desfazer conclusão" : "Marcar como concluída";
+    btn.innerHTML = isCompleted
+      ? '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7-4.55-7-9.8A4.2 4.2 0 0 1 12 7.5a4.2 4.2 0 0 1 7 3.2c0 5.25-7 9.8-7 9.8z"></path></svg>'
+      : '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7-4.55-7-9.8A4.2 4.2 0 0 1 12 7.5a4.2 4.2 0 0 1 7 3.2c0 5.25-7 9.8-7 9.8z"></path></svg>';
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
+
+  function createOverdueAlertIcon() {
+    const span = document.createElement("span");
+    span.className = "overdue-alert-icon";
+    span.title = "Prazo vencido";
+    span.setAttribute("aria-label", "Tarefa atrasada");
+    span.innerHTML =
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>';
+    return span;
+  }
+
+  function createPostponedArrowBadge() {
+    const span = document.createElement("span");
+    span.className = "postponed-arrow-badge";
+    span.title = "Adiada para amanhã";
+    span.innerHTML =
+      '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg> Adiada';
+    return span;
+  }
+
+  function postponeTaskToTomorrow(item) {
+    const nowMs = Date.now();
+    const todayKey = getZonedParts(nowMs, state.timezone).dateKey;
+    const tomorrowKey = getNextCalendarDateKey(todayKey);
+    const parts = getZonedParts(item.dueAtMs, state.timezone);
+    const targetDateKey = parts.dateKey > todayKey ? getNextCalendarDateKey(parts.dateKey) : tomorrowKey;
+    const newDueAtMs = zonedDateTimeToUtcMs(targetDateKey, parts.timeKey, state.timezone);
+    if (newDueAtMs === null) return;
+
+    item.dueAtMs = newDueAtMs;
+    item.postponed = true;
+    item.updatedAtMs = nowMs;
+    saveReminders();
+    refreshReminderDueStates(nowMs);
   }
 
   function renderRemindersSummary(nowMs) {
@@ -726,13 +832,13 @@
       return;
     }
 
-    el.remindersSummaryTitle.textContent = "Nenhum lembrete pendente hoje";
+    el.remindersSummaryTitle.textContent = "Nenhuma tarefa pendente hoje";
     if (totalTodayAndOverdue === 0 && futurePendingCount > 0) {
       el.remindersSummarySubtitle.textContent = `${futurePendingCount} pendente${
         futurePendingCount > 1 ? "s" : ""
       } nos próximos dias`;
     } else {
-      el.remindersSummarySubtitle.textContent = "Toque para abrir seus lembretes";
+      el.remindersSummarySubtitle.textContent = "Toque para abrir suas tarefas";
     }
     el.remindersSummaryTime.textContent = "";
   }
@@ -744,13 +850,13 @@
     el.tabCountArchived.textContent = String(archivedItems.length);
 
     let items = todayItems;
-    let emptyText = "Nenhum lembrete pendente hoje.";
+    let emptyText = "Nenhuma tarefa pendente hoje.";
     if (state.activeReminderTab === "upcoming") {
       items = upcomingItems;
-      emptyText = "Nenhum lembrete agendado para os próximos dias.";
+      emptyText = "Nenhuma tarefa agendada para os próximos dias.";
     } else if (state.activeReminderTab === "archived") {
       items = archivedItems;
-      emptyText = "Nenhum lembrete arquivado.";
+      emptyText = "Nenhuma tarefa arquivada.";
     }
 
     el.remindersList.innerHTML = "";
@@ -774,13 +880,39 @@
       const top = document.createElement("div");
       top.className = "reminder-item-top";
 
+      if (!item.archived) {
+        const heartBtn = createHeartButton(
+          item.completed,
+          item.completed ? `Desfazer conclusão de ${item.title}` : `Concluir ${item.title}`,
+          () => {
+            item.completed = !item.completed;
+            item.completedAtMs = item.completed ? Date.now() : null;
+            item.updatedAtMs = Date.now();
+            saveReminders();
+            refreshReminderDueStates(Date.now());
+          }
+        );
+        top.appendChild(heartBtn);
+      }
+
       const main = document.createElement("div");
       main.className = "reminder-item-main";
+
+      const titleRow = document.createElement("div");
+      titleRow.className = "reminder-title-row";
 
       const title = document.createElement("p");
       title.className = "reminder-item-title";
       title.textContent = item.title;
-      main.appendChild(title);
+      titleRow.appendChild(title);
+
+      if (overdue) {
+        titleRow.appendChild(createOverdueAlertIcon());
+      }
+      if (item.postponed && !item.completed && !item.archived) {
+        titleRow.appendChild(createPostponedArrowBadge());
+      }
+      main.appendChild(titleRow);
 
       if (item.description) {
         const desc = document.createElement("p");
@@ -799,19 +931,19 @@
       if (overdue) {
         const b = document.createElement("span");
         b.className = "status-badge overdue";
-        b.textContent = "Atrasado";
+        b.textContent = "Atrasada";
         badges.appendChild(b);
       }
       if (item.completed) {
         const b = document.createElement("span");
         b.className = "status-badge completed";
-        b.textContent = "Concluído";
+        b.textContent = "Concluída";
         badges.appendChild(b);
       }
       if (item.archived) {
         const b = document.createElement("span");
         b.className = "status-badge archived";
-        b.textContent = "Arquivado";
+        b.textContent = "Arquivada";
         badges.appendChild(b);
       }
 
@@ -819,21 +951,127 @@
       top.appendChild(badges);
       li.appendChild(top);
 
+      // Subtarefas com recuo visual claro e coração individual
+      if (Array.isArray(item.subtasks) && item.subtasks.length > 0) {
+        const subList = document.createElement("ul");
+        subList.className = "subtasks-list";
+
+        for (const sub of item.subtasks) {
+          const subLi = document.createElement("li");
+          subLi.className = "subtask-item";
+          if (sub.completed) subLi.classList.add("is-completed");
+
+          if (!item.archived) {
+            const subHeart = createHeartButton(
+              Boolean(sub.completed),
+              sub.completed ? `Desfazer conclusão de ${sub.title}` : `Concluir ${sub.title}`,
+              () => {
+                sub.completed = !sub.completed;
+                item.updatedAtMs = Date.now();
+                saveReminders();
+                refreshReminderDueStates(Date.now());
+              }
+            );
+            subLi.appendChild(subHeart);
+          }
+
+          const subTitle = document.createElement("span");
+          subTitle.className = "subtask-title";
+          subTitle.textContent = sub.title;
+          subLi.appendChild(subTitle);
+
+          if (!item.archived) {
+            const removeSubBtn = document.createElement("button");
+            removeSubBtn.type = "button";
+            removeSubBtn.className = "subtask-remove-btn";
+            removeSubBtn.setAttribute("aria-label", `Remover subtarefa ${sub.title}`);
+            removeSubBtn.title = "Remover subtarefa";
+            removeSubBtn.textContent = "×";
+            removeSubBtn.addEventListener("click", () => {
+              item.subtasks = item.subtasks.filter((s) => s.id !== sub.id);
+              item.updatedAtMs = Date.now();
+              saveReminders();
+              renderRemindersList(Date.now());
+            });
+            subLi.appendChild(removeSubBtn);
+          }
+
+          subList.appendChild(subLi);
+        }
+        li.appendChild(subList);
+      }
+
+      // Formulário inline para adicionar subtarefa
+      if (!item.archived && state.addingSubtaskForId === item.id) {
+        const subForm = document.createElement("form");
+        subForm.className = "subtask-add-form";
+
+        const subInput = document.createElement("input");
+        subInput.type = "text";
+        subInput.className = "field-input";
+        subInput.maxLength = 100;
+        subInput.placeholder = "Nova subtarefa...";
+        subInput.required = true;
+
+        const addSubSubmit = document.createElement("button");
+        addSubSubmit.type = "submit";
+        addSubSubmit.className = "primary-btn";
+        addSubSubmit.textContent = "Adicionar";
+
+        const cancelSubBtn = document.createElement("button");
+        cancelSubBtn.type = "button";
+        cancelSubBtn.className = "secondary-btn";
+        cancelSubBtn.textContent = "Cancelar";
+        cancelSubBtn.addEventListener("click", () => {
+          state.addingSubtaskForId = null;
+          renderRemindersList(Date.now());
+        });
+
+        subForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const text = subInput.value.trim();
+          if (!text) return;
+          if (!Array.isArray(item.subtasks)) item.subtasks = [];
+          item.subtasks.push({
+            id: generateId("sub"),
+            title: text,
+            completed: false
+          });
+          item.updatedAtMs = Date.now();
+          state.addingSubtaskForId = null;
+          saveReminders();
+          renderRemindersList(Date.now());
+        });
+
+        subForm.appendChild(subInput);
+        subForm.appendChild(addSubSubmit);
+        subForm.appendChild(cancelSubBtn);
+        li.appendChild(subForm);
+        window.requestAnimationFrame(() => subInput.focus());
+      }
+
       const actions = document.createElement("div");
       actions.className = "reminder-item-actions";
 
       if (!item.archived) {
-        const toggleCompleteBtn = document.createElement("button");
-        toggleCompleteBtn.type = "button";
-        toggleCompleteBtn.className = "item-action-btn";
-        toggleCompleteBtn.textContent = item.completed ? "Restaurar" : "Concluir";
-        toggleCompleteBtn.addEventListener("click", () => {
-          item.completed = !item.completed;
-          item.updatedAtMs = Date.now();
-          saveReminders();
-          refreshReminderDueStates(Date.now());
+        const addSubBtn = document.createElement("button");
+        addSubBtn.type = "button";
+        addSubBtn.className = "item-action-btn";
+        addSubBtn.textContent = "+ Subtarefa";
+        addSubBtn.addEventListener("click", () => {
+          state.addingSubtaskForId = state.addingSubtaskForId === item.id ? null : item.id;
+          renderRemindersList(Date.now());
         });
-        actions.appendChild(toggleCompleteBtn);
+        actions.appendChild(addSubBtn);
+
+        if (!item.completed) {
+          const postponeBtn = document.createElement("button");
+          postponeBtn.type = "button";
+          postponeBtn.className = "item-action-btn";
+          postponeBtn.textContent = "Adiar para amanhã";
+          postponeBtn.addEventListener("click", () => postponeTaskToTomorrow(item));
+          actions.appendChild(postponeBtn);
+        }
 
         const editBtn = document.createElement("button");
         editBtn.type = "button";
@@ -850,6 +1088,7 @@
           item.archived = true;
           item.updatedAtMs = Date.now();
           if (state.confirmDeleteId === item.id) state.confirmDeleteId = null;
+          if (state.addingSubtaskForId === item.id) state.addingSubtaskForId = null;
           saveReminders();
           refreshReminderDueStates(Date.now());
         });
@@ -885,7 +1124,7 @@
         confirmBar.className = "delete-confirm-bar";
 
         const confirmText = document.createElement("span");
-        confirmText.textContent = "Excluir permanentemente este lembrete?";
+        confirmText.textContent = "Excluir permanentemente esta tarefa?";
 
         const confirmBtns = document.createElement("div");
         confirmBtns.className = "delete-confirm-actions";
@@ -922,6 +1161,7 @@
   }
 
   function refreshReminderDueStates(nowMs) {
+    renderTaskProgress(nowMs);
     renderRemindersSummary(nowMs);
     if (state.remindersExpanded) {
       renderRemindersList(nowMs);
@@ -935,7 +1175,7 @@
     if (itemToEdit) {
       const parts = getZonedParts(itemToEdit.dueAtMs, state.timezone);
       state.editingReminderId = itemToEdit.id;
-      el.reminderFormHeading.textContent = "Editar lembrete";
+      el.reminderFormHeading.textContent = "Editar tarefa";
       el.reminderTitleInput.value = itemToEdit.title;
       el.reminderDescInput.value = itemToEdit.description || "";
       el.reminderDateInput.value = parts.dateKey;
@@ -943,7 +1183,7 @@
     } else {
       const nowParts = getZonedParts(Date.now(), state.timezone);
       state.editingReminderId = null;
-      el.reminderFormHeading.textContent = "Novo lembrete";
+      el.reminderFormHeading.textContent = "Nova tarefa";
       el.reminderTitleInput.value = "";
       el.reminderDescInput.value = "";
       el.reminderDateInput.value = nowParts.dateKey;
@@ -1295,15 +1535,25 @@
       el.settingsToggle.setAttribute("aria-expanded", "false");
     });
 
-    // Tamanho do widget (Pequeno, Médio, Grande)
+    // Tamanho do widget (Pequeno, Médio, Grande, Personalizado)
     for (const btn of el.sizeButtons) {
       btn.addEventListener("click", () => {
         const chosenSize = btn.dataset.size;
         if (!VALID_SIZES.includes(chosenSize)) return;
-        applyWidgetSize(chosenSize);
-        storageSet(STORAGE_KEYS.size, chosenSize);
+        applyWidgetSize(chosenSize, state.customWidth, state.customHeight);
+        saveWidgetSize();
       });
     }
+
+    const handleCustomDimensionInput = () => {
+      const rawW = Number(el.customWidthInput.value);
+      const rawH = Number(el.customHeightInput.value);
+      if (!Number.isFinite(rawW) || !Number.isFinite(rawH)) return;
+      applyWidgetSize("custom", rawW, rawH);
+      saveWidgetSize();
+    };
+    el.customWidthInput.addEventListener("input", handleCustomDimensionInput);
+    el.customHeightInput.addEventListener("input", handleCustomDimensionInput);
 
     // Fuso horário
     el.timezoneSelect.addEventListener("change", () => {
@@ -1481,21 +1731,20 @@
           existing.title = title;
           existing.description = description;
           existing.dueAtMs = dueAtMs;
+          existing.postponed = false;
           existing.updatedAtMs = nowMs;
         }
       } else {
-        const id =
-          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-            ? crypto.randomUUID()
-            : `rem_${nowMs}_${Math.random().toString(36).slice(2, 8)}`;
-
         state.reminders.push({
-          id,
+          id: generateId("rem"),
           title,
           description,
           dueAtMs,
           completed: false,
+          completedAtMs: null,
+          postponed: false,
           archived: false,
+          subtasks: [],
           createdAtMs: nowMs,
           updatedAtMs: nowMs
         });
@@ -1532,15 +1781,50 @@
     window.addEventListener("pageshow", updateClockAndDueStates);
   }
 
-  function applyWidgetSize(size) {
+  function clampDimension(val, min, max, fallback) {
+    if (!Number.isFinite(val)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(val)));
+  }
+
+  function applyWidgetSize(size, customW, customH) {
     const safeSize = VALID_SIZES.includes(size) ? size : DEFAULT_SIZE;
+    const width = clampDimension(Number(customW), 240, 900, state.customWidth || DEFAULT_CUSTOM_WIDTH);
+    const height = clampDimension(Number(customH), 320, 1200, state.customHeight || DEFAULT_CUSTOM_HEIGHT);
+
     state.size = safeSize;
+    state.customWidth = width;
+    state.customHeight = height;
+
     el.widgetPanel.dataset.size = safeSize;
+    el.customSizeFields.hidden = safeSize !== "custom";
+    if (document.activeElement !== el.customWidthInput) {
+      el.customWidthInput.value = String(width);
+    }
+    if (document.activeElement !== el.customHeightInput) {
+      el.customHeightInput.value = String(height);
+    }
+
+    if (safeSize === "custom") {
+      el.widgetPanel.style.setProperty("--widget-custom-width", `${width}px`);
+      el.widgetPanel.style.setProperty("--widget-custom-height", `${height}px`);
+    } else {
+      el.widgetPanel.style.removeProperty("--widget-custom-width");
+      el.widgetPanel.style.removeProperty("--widget-custom-height");
+    }
+
     for (const btn of el.sizeButtons) {
       const isActive = btn.dataset.size === safeSize;
       btn.classList.toggle("active", isActive);
       btn.setAttribute("aria-checked", String(isActive));
     }
+  }
+
+  function saveWidgetSize() {
+    storageSet(STORAGE_KEYS.size, {
+      mode: state.size,
+      customWidth: state.customWidth,
+      customHeight: state.customHeight
+    });
   }
 
   function setActiveReminderTab(tabName) {
@@ -1559,7 +1843,11 @@
 
     // Carregar tamanho
     const savedSize = storageGet(STORAGE_KEYS.size, DEFAULT_SIZE);
-    applyWidgetSize(savedSize);
+    if (savedSize && typeof savedSize === "object") {
+      applyWidgetSize(savedSize.mode, savedSize.customWidth, savedSize.customHeight);
+    } else {
+      applyWidgetSize(savedSize, DEFAULT_CUSTOM_WIDTH, DEFAULT_CUSTOM_HEIGHT);
+    }
 
     // Carregar fuso horário
     const savedTz = storageGet(STORAGE_KEYS.timezone, DEFAULT_TIMEZONE);

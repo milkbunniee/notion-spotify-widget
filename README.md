@@ -6,9 +6,9 @@ Widget estático em português do Brasil (HTML, CSS e JavaScript puros, sem serv
 
 - **Relógio 24h, data completa e fuso horário configurável** (`America/Sao_Paulo` por padrão, com troca de cidade/região pelo ícone de globo e atualização automática na virada do dia).
 - **Player do Spotify oficial** com validação de links compartilháveis (faixas, álbuns, playlists, artistas, podcasts e episódios), prévia recolhida com capa e reprodução/pausa controlada pela IFrame API quando disponível, além de player oficial expandido e link **Abrir no Spotify**.
-- **Central de lembretes** com cadastro, edição, conclusão, restauração, arquivamento e exclusão com confirmação, abas **Hoje**, **Próximos** e **Arquivados**, e destaque automático no cartão para lembretes vencidos.
+- **Central de tarefas (Bullet Journal)** com tarefas principais e subtarefas recuadas, marcação individual por coração vazado/preenchido com microanimação, barra de progresso das tarefas principais do dia (`X de Y tarefas concluídas`), adiamento para amanhã com indicador em seta, ícone de alerta em tarefas atrasadas, além de edição, arquivamento e exclusão com confirmação.
 - **Personalização de cores por códigos HEX** (`#RGB` e `#RRGGBB`) com prévia em tempo real, aviso de baixo contraste, salvar, cancelar e restaurar cores originais.
-- **Três tamanhos ajustáveis** (**Pequeno**, **Médio** e **Grande**) nas configurações do globo, adaptando proporções e largura sem perder a responsividade.
+- **Quatro opções de tamanho** (**Pequeno**, **Médio**, **Grande** e **Personalizado** com largura e altura manuais) nas configurações do globo, adaptando o layout automaticamente ao espaço disponível.
 
 ---
 

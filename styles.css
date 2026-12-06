@@ -12,8 +12,9 @@
   /* Derivadas calculadas para harmonia visual */
   --color-controls-ink: #1D1B20;
   --color-tray-bg: #FDF0F5;
-  --color-brightness-fill: #E8ECF4;
-  --color-brightness-track: #F6F7FA;
+  --color-progress-fill: #F4A6C1;
+  --color-progress-track: #F2F4F8;
+  --color-heart: #E26A93;
   --color-surface-soft: #F7F7FA;
   --color-overdue-accent: #C93B66;
   --color-overdue-bg: rgba(201, 59, 102, 0.11);
@@ -87,6 +88,8 @@ select:focus-visible {
 
 .widget-panel {
   --widget-max-width: 400px;
+  --widget-custom-width: 400px;
+  --widget-custom-height: 540px;
   --widget-border-width: 7px;
   --widget-radius: 30px;
   --card-radius: 20px;
@@ -95,15 +98,15 @@ select:focus-visible {
   --widget-gap: 12px;
   --clock-size: clamp(2.15rem, 9vw, 2.7rem);
   --date-size: clamp(0.75rem, 3.2vw, 0.83rem);
-  --tray-circle-size: clamp(34px, 11vw, 42px);
-  --tray-icon-size: 18px;
-  --brightness-height: 36px;
+  --progress-height: 26px;
   --spotify-cover-size: 56px;
   --reminder-avatar-size: 44px;
   --card-title-size: 0.92rem;
   --card-subtitle-size: 0.79rem;
   --card-padding: 12px 14px;
 
+  container-type: inline-size;
+  container-name: widget;
   width: min(100%, var(--widget-max-width));
   background-color: var(--color-panel-bg);
   border: var(--widget-border-width) solid var(--color-border);
@@ -126,9 +129,7 @@ select:focus-visible {
   --widget-gap: 9px;
   --clock-size: clamp(1.75rem, 7.5vw, 2.1rem);
   --date-size: clamp(0.68rem, 2.7vw, 0.74rem);
-  --tray-circle-size: clamp(28px, 9.5vw, 34px);
-  --tray-icon-size: 15px;
-  --brightness-height: 29px;
+  --progress-height: 22px;
   --spotify-cover-size: 44px;
   --reminder-avatar-size: 36px;
   --card-title-size: 0.82rem;
@@ -143,17 +144,23 @@ select:focus-visible {
   --card-radius: 22px;
   --widget-padding-y: clamp(18px, 5vw, 26px);
   --widget-padding-x: clamp(18px, 5vw, 25px);
-  --widget-gap: 16px;
+  --widget-gap: 15px;
   --clock-size: clamp(2.55rem, 10vw, 3.15rem);
   --date-size: clamp(0.84rem, 3.4vw, 0.94rem);
-  --tray-circle-size: clamp(40px, 12vw, 48px);
-  --tray-icon-size: 21px;
-  --brightness-height: 42px;
+  --progress-height: 30px;
   --spotify-cover-size: 66px;
   --reminder-avatar-size: 52px;
   --card-title-size: 1.02rem;
   --card-subtitle-size: 0.86rem;
   --card-padding: 15px 17px;
+}
+
+.widget-panel[data-size="custom"] {
+  width: min(100%, var(--widget-custom-width));
+  height: min(var(--widget-custom-height), 94dvh);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
 }
 
 /* Banner de aviso de armazenamento */
@@ -279,15 +286,11 @@ select:focus-visible {
 .settings-drawer {
   background-color: var(--color-surface-soft);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
+  border-radius: var(--card-radius);
   padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.settings-drawer[hidden] {
-  display: none;
 }
 
 .settings-header {
@@ -312,7 +315,7 @@ select:focus-visible {
 
 .size-selector {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   background-color: var(--color-panel-bg);
   border: 1px solid var(--color-border);
@@ -325,12 +328,15 @@ select:focus-visible {
   border: none;
   background: transparent;
   color: var(--color-text-secondary);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 600;
-  padding: 7px 6px;
+  padding: 7px 4px;
   border-radius: 8px;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .size-option-btn:hover {
@@ -341,6 +347,16 @@ select:focus-visible {
 .size-option-btn.active {
   background-color: var(--color-controls);
   color: var(--color-controls-ink);
+}
+
+.custom-size-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  background-color: var(--color-panel-bg);
+  border: 1px solid var(--color-border);
 }
 
 .field-label {
@@ -375,10 +391,6 @@ select:focus-visible {
   font-weight: 500;
 }
 
-.field-error[hidden] {
-  display: none;
-}
-
 .palette-disclosure-btn {
   appearance: none;
   width: 100%;
@@ -405,10 +417,6 @@ select:focus-visible {
   flex-direction: column;
   gap: 10px;
   padding-top: 4px;
-}
-
-.palette-editor[hidden] {
-  display: none;
 }
 
 .color-fields-list {
@@ -482,10 +490,6 @@ select:focus-visible {
   padding: 10px 12px;
   font-size: 0.75rem;
   line-height: 1.4;
-}
-
-.contrast-warning[hidden] {
-  display: none;
 }
 
 .contrast-warning ul {
@@ -576,56 +580,45 @@ select:focus-visible {
   background-color: rgba(255, 255, 255, 0.95);
 }
 
-/* Fileira decorativa de ícones e barra de brilho */
-.decorative-strip {
+/* Barra de progresso das tarefas do dia */
+.task-progress-section {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  user-select: none;
-}
-
-.icon-tray {
-  background-color: var(--color-tray-bg);
-  border-radius: var(--card-radius);
-  padding: 9px clamp(8px, 3vw, 16px);
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  place-items: center;
-  gap: clamp(5px, 2vw, 10px);
-}
-
-.tray-circle {
-  width: var(--tray-circle-size);
-  height: var(--tray-circle-size);
-  border-radius: 50%;
-  background-color: var(--color-controls);
-  color: #FFFFFF;
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-.tray-circle svg {
-  width: var(--tray-icon-size);
-  height: var(--tray-icon-size);
-}
-
-.brightness-bar {
-  height: var(--brightness-height);
+.progress-bar-track {
+  flex: 1 1 130px;
+  height: var(--progress-height);
   border-radius: 14px;
-  background-color: var(--color-brightness-track);
+  background-color: var(--color-progress-track);
   overflow: hidden;
   display: flex;
   align-items: stretch;
+  min-width: 80px;
 }
 
-.brightness-fill {
-  width: 36%;
-  background-color: var(--color-brightness-fill);
-  color: var(--color-text-primary);
-  display: flex;
-  align-items: center;
-  padding-left: 12px;
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 14px;
+  background-color: var(--color-progress-fill);
+  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+
+.progress-count-text {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Grade principal dos cartões */
+.widget-cards-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--widget-gap);
 }
 
 /* Cartão do Spotify */
@@ -719,19 +712,11 @@ select:focus-visible {
   display: block;
 }
 
-.spotify-cover-img[hidden] {
-  display: none;
-}
-
 .spotify-cover-placeholder {
   color: var(--color-text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.spotify-cover-placeholder[hidden] {
-  display: none;
 }
 
 .spotify-meta {
@@ -789,19 +774,11 @@ select:focus-visible {
   transform: scale(0.94);
 }
 
-.spotify-play-btn[hidden] {
-  display: none;
-}
-
 .spotify-link-form {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding-top: 4px;
-}
-
-.spotify-link-form[hidden] {
-  display: none;
 }
 
 .spotify-input-row {
@@ -857,10 +834,6 @@ select:focus-visible {
   line-height: 1.4;
 }
 
-.spotify-embed-status[hidden] {
-  display: none;
-}
-
 .spotify-embed-slot {
   width: 100%;
   border-radius: 14px;
@@ -881,15 +854,11 @@ select:focus-visible {
   gap: 6px;
 }
 
-.spotify-expanded-actions[hidden] {
-  display: none;
-}
-
 .external-link-btn {
   font-size: 0.76rem;
 }
 
-/* Cartão da Central de Lembretes */
+/* Cartão da Central de Tarefas e Lembretes */
 .reminders-card {
   background-color: var(--color-reminders-bg);
   border-radius: var(--card-radius);
@@ -938,7 +907,7 @@ select:focus-visible {
   height: var(--reminder-avatar-size);
   border-radius: 50%;
   background-color: var(--color-panel-bg);
-  color: var(--color-text-primary);
+  color: var(--color-heart);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -993,6 +962,7 @@ select:focus-visible {
 .overdue-pill {
   display: inline-flex;
   align-items: center;
+  gap: 3px;
   padding: 2px 6px;
   border-radius: 999px;
   background-color: var(--color-overdue-accent);
@@ -1002,20 +972,12 @@ select:focus-visible {
   letter-spacing: 0.01em;
 }
 
-.overdue-pill[hidden] {
-  display: none;
-}
-
 .reminders-expanded-area {
   display: flex;
   flex-direction: column;
   gap: 10px;
   border-top: 1px solid rgba(29, 27, 32, 0.08);
   padding-top: 10px;
-}
-
-.reminders-expanded-area[hidden] {
-  display: none;
 }
 
 .reminders-toolbar {
@@ -1034,10 +996,6 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.reminder-form[hidden] {
-  display: none;
 }
 
 .form-heading {
@@ -1067,7 +1025,7 @@ select:focus-visible {
   padding-top: 2px;
 }
 
-/* Abas da lista de lembretes */
+/* Abas da lista de tarefas */
 .reminders-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1133,7 +1091,7 @@ select:focus-visible {
   padding: 10px 11px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .reminder-item.is-overdue {
@@ -1141,15 +1099,49 @@ select:focus-visible {
   background-color: #FFF8FA;
 }
 
-.reminder-item.is-completed {
-  opacity: 0.82;
-}
-
 .reminder-item-top {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
   gap: 8px;
+}
+
+/* Botão de coração Bullet Journal */
+.heart-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 2px;
+  margin: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  color: var(--color-heart);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.heart-btn:hover {
+  background-color: rgba(226, 106, 147, 0.1);
+}
+
+.heart-btn.is-completed svg {
+  animation: heartPop 0.28s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+@keyframes heartPop {
+  0% {
+    transform: scale(0.85);
+  }
+  50% {
+    transform: scale(1.26);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .reminder-item-main {
@@ -1160,16 +1152,51 @@ select:focus-visible {
   gap: 2px;
 }
 
+.reminder-title-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
 .reminder-item-title {
   margin: 0;
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
+  transition: opacity 0.2s ease;
 }
 
-.reminder-item.is-completed .reminder-item-title {
+.reminder-item.is-completed .reminder-item-title,
+.subtask-item.is-completed .subtask-title {
   text-decoration: line-through;
+  opacity: 0.65;
+}
+
+.reminder-item.is-completed .reminder-item-desc {
+  opacity: 0.65;
+}
+
+.overdue-alert-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-overdue-accent);
+  flex-shrink: 0;
+}
+
+.postponed-arrow-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background-color: var(--color-tray-bg);
+  color: var(--color-text-secondary);
+  font-size: 0.66rem;
+  font-weight: 700;
+  flex-shrink: 0;
 }
 
 .reminder-item-desc {
@@ -1214,6 +1241,76 @@ select:focus-visible {
 .status-badge.archived {
   background-color: rgba(29, 27, 32, 0.08);
   color: var(--color-text-secondary);
+}
+
+/* Subtarefas com recuo visual claro */
+.subtasks-list {
+  list-style: none;
+  margin: 2px 0 0 12px;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.subtask-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.subtask-item .heart-btn {
+  width: 20px;
+  height: 20px;
+}
+
+.subtask-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.77rem;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.subtask-remove-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 0.85rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.subtask-remove-btn:hover {
+  color: var(--color-danger);
+  background-color: rgba(180, 35, 72, 0.08);
+}
+
+.subtask-add-form {
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 2px solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.subtask-add-form .field-input {
+  flex: 1 1 120px;
+  padding: 6px 8px;
+  font-size: 0.77rem;
 }
 
 .reminder-item-actions {
@@ -1279,16 +1376,21 @@ select:focus-visible {
   user-select: none;
 }
 
-/* Responsividade para colunas estreitas do Notion e telas pequenas */
-@media (max-width: 310px) {
-  .widget-panel {
-    border-width: 5px;
-    border-radius: 24px;
-    padding: 12px;
+/* Adaptação automática ao espaço disponível via Container Queries */
+@container widget (min-width: 560px) {
+  .widget-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
   }
+}
 
+@container widget (max-width: 310px) {
   .header-bottom-row {
     flex-wrap: wrap;
+  }
+
+  .size-selector {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .form-row-2 {
@@ -1311,6 +1413,10 @@ select:focus-visible {
   }
 
   .reminder-summary-subtitle {
+    white-space: normal;
+  }
+
+  .progress-count-text {
     white-space: normal;
   }
 }
