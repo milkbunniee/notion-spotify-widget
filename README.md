@@ -8,6 +8,7 @@ Widget estático em português do Brasil (HTML, CSS e JavaScript puros, sem serv
 - **Player do Spotify oficial** com validação de links compartilháveis (faixas, álbuns, playlists, artistas, podcasts e episódios), prévia recolhida com capa e reprodução/pausa controlada pela IFrame API quando disponível, além de player oficial expandido e link **Abrir no Spotify**.
 - **Central de lembretes** com cadastro, edição, conclusão, restauração, arquivamento e exclusão com confirmação, abas **Hoje**, **Próximos** e **Arquivados**, e destaque automático no cartão para lembretes vencidos.
 - **Personalização de cores por códigos HEX** (`#RGB` e `#RRGGBB`) com prévia em tempo real, aviso de baixo contraste, salvar, cancelar e restaurar cores originais.
+- **Três tamanhos ajustáveis** (**Pequeno**, **Médio** e **Grande**) nas configurações do globo, adaptando proporções e largura sem perder a responsividade.
 
 ---
 
@@ -43,7 +44,7 @@ Widget estático em português do Brasil (HTML, CSS e JavaScript puros, sem serv
 
 ## Persistência de dados e alertas (importante)
 
-- **Armazenamento local:** O link do Spotify, o fuso horário selecionado, os lembretes e a paleta de cores personalizada são salvos localmente via `localStorage` no navegador ou aplicativo onde o widget está aberto.
+- **Armazenamento local:** O link do Spotify, o tamanho do widget, o fuso horário selecionado, os lembretes e a paleta de cores personalizada são salvos localmente via `localStorage` no navegador ou aplicativo onde o widget está aberto.
 - **Sem sincronização entre dispositivos:** Nesta versão não há servidor ou conta conectada; os dados ficam vinculados ao navegador/dispositivo usado.
 - **Alertas dentro do widget:** Os avisos de lembretes vencidos aparecem destacados diretamente no cartão de lembretes enquanto o widget estiver aberto e são recalculados automaticamente ao reabrir a página ou voltar para a aba.
 - **Bloqueio em ambientes incorporados:** Caso o navegador ou aplicativo do Notion restrinja o armazenamento local de terceiros dentro de iframes, o widget exibirá um aviso no topo informando que as alterações funcionam apenas na sessão atual.

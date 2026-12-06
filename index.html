@@ -11,7 +11,7 @@
 </head>
 <body>
   <main class="page-shell">
-    <section class="widget-panel" aria-label="Central de controle do widget">
+    <section id="widget-panel" class="widget-panel" data-size="medium" aria-label="Central de controle do widget">
       <div id="storage-warning" class="banner-warning" role="status" hidden>
         O armazenamento local está bloqueado neste ambiente incorporado. Suas alterações funcionam nesta sessão, mas não serão salvas ao recarregar.
       </div>
@@ -54,6 +54,15 @@
         <div class="settings-header">
           <h2 class="settings-title">Configurações</h2>
           <button id="settings-close-btn" class="text-btn" type="button">Fechar</button>
+        </div>
+
+        <div class="settings-group">
+          <span id="size-group-label" class="field-label">Tamanho do widget</span>
+          <div class="size-selector" role="radiogroup" aria-labelledby="size-group-label">
+            <button class="size-option-btn" type="button" role="radio" aria-checked="false" data-size="small">Pequeno</button>
+            <button class="size-option-btn active" type="button" role="radio" aria-checked="true" data-size="medium">Médio</button>
+            <button class="size-option-btn" type="button" role="radio" aria-checked="false" data-size="large">Grande</button>
+          </div>
         </div>
 
         <div class="settings-group">

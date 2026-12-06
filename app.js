@@ -2,12 +2,15 @@
   "use strict";
 
   const STORAGE_KEYS = {
+    size: "vivi_widget_size_v1",
     timezone: "vivi_widget_timezone_v1",
     palette: "vivi_widget_palette_v1",
     spotify: "vivi_widget_spotify_v1",
     reminders: "vivi_widget_reminders_v1"
   };
 
+  const VALID_SIZES = ["small", "medium", "large"];
+  const DEFAULT_SIZE = "medium";
   const DEFAULT_TIMEZONE = "America/Sao_Paulo";
 
   const DEFAULT_PALETTE = {
@@ -91,6 +94,7 @@
   // --- Estado da aplicação ---
   const state = {
     storageBlocked: false,
+    size: DEFAULT_SIZE,
     timezone: DEFAULT_TIMEZONE,
     savedPalette: { ...DEFAULT_PALETTE },
     draftPalette: { ...DEFAULT_PALETTE },
@@ -112,12 +116,14 @@
 
   // --- Elementos DOM ---
   const el = {
+    widgetPanel: document.getElementById("widget-panel"),
     storageWarning: document.getElementById("storage-warning"),
     clockTime: document.getElementById("clock-time"),
     clockDate: document.getElementById("clock-date"),
     settingsToggle: document.getElementById("settings-toggle"),
     settingsDrawer: document.getElementById("settings-drawer"),
     settingsCloseBtn: document.getElementById("settings-close-btn"),
+    sizeButtons: Array.from(document.querySelectorAll(".size-option-btn")),
     timezoneSelect: document.getElementById("timezone-select"),
     timezoneFeedback: document.getElementById("timezone-feedback"),
     colorsToggleBtn: document.getElementById("colors-toggle-btn"),
@@ -1289,6 +1295,16 @@
       el.settingsToggle.setAttribute("aria-expanded", "false");
     });
 
+    // Tamanho do widget (Pequeno, Médio, Grande)
+    for (const btn of el.sizeButtons) {
+      btn.addEventListener("click", () => {
+        const chosenSize = btn.dataset.size;
+        if (!VALID_SIZES.includes(chosenSize)) return;
+        applyWidgetSize(chosenSize);
+        storageSet(STORAGE_KEYS.size, chosenSize);
+      });
+    }
+
     // Fuso horário
     el.timezoneSelect.addEventListener("change", () => {
       const chosen = el.timezoneSelect.value;
@@ -1516,6 +1532,17 @@
     window.addEventListener("pageshow", updateClockAndDueStates);
   }
 
+  function applyWidgetSize(size) {
+    const safeSize = VALID_SIZES.includes(size) ? size : DEFAULT_SIZE;
+    state.size = safeSize;
+    el.widgetPanel.dataset.size = safeSize;
+    for (const btn of el.sizeButtons) {
+      const isActive = btn.dataset.size === safeSize;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-checked", String(isActive));
+    }
+  }
+
   function setActiveReminderTab(tabName) {
     state.activeReminderTab = tabName;
     for (const btn of el.tabButtons) {
@@ -1529,6 +1556,10 @@
   // --- Inicialização ---
   function init() {
     checkStorageAvailability();
+
+    // Carregar tamanho
+    const savedSize = storageGet(STORAGE_KEYS.size, DEFAULT_SIZE);
+    applyWidgetSize(savedSize);
 
     // Carregar fuso horário
     const savedTz = storageGet(STORAGE_KEYS.timezone, DEFAULT_TIMEZONE);
